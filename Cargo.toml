@@ -1,0 +1,14 @@
+[package]
+name = "spf-doctor"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+license = "MIT OR Apache-2.0"
+description = "Check SPF records: recursive DNS lookup counting (RFC 7208 10-lookup limit), void lookups, syntax, risky terms and flattening"
+repository = "https://github.com/thanhan92f1/spf-doctor"
+readme = "README.md"
+keywords = ["spf", "email", "dns", "deliverability", "rfc7208"]
+categories = ["command-line-utilities", "email", "network-programming"]
+exclude = [".github/"]
+
+[dependencies]
