@@ -28,7 +28,6 @@ struct Cli {
     #[arg(long)]
     json: bool,
 
-
     /// Answer DNS queries from this zone file instead of the network
     /// (offline mode, e.g. to test a record before publishing it).
     #[arg(long, value_name = "FILE")]

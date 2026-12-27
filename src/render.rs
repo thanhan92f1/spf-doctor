@@ -97,7 +97,6 @@ fn term_line(out: &mut String, term: &TermNode) {
     out.push('\n');
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;

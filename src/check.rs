@@ -142,12 +142,20 @@ impl Network {
         let address = match address {
             IpAddr::V4(v4) => {
                 let prefix = prefix.min(32);
-                let mask = if prefix == 0 { 0 } else { u32::MAX << (32 - prefix) };
+                let mask = if prefix == 0 {
+                    0
+                } else {
+                    u32::MAX << (32 - prefix)
+                };
                 IpAddr::V4((u32::from(v4) & mask).into())
             }
             IpAddr::V6(v6) => {
                 let prefix = prefix.min(128);
-                let mask = if prefix == 0 { 0 } else { u128::MAX << (128 - prefix) };
+                let mask = if prefix == 0 {
+                    0
+                } else {
+                    u128::MAX << (128 - prefix)
+                };
                 IpAddr::V6((u128::from(v6) & mask).into())
             }
         };
@@ -287,7 +295,9 @@ impl Report {
 
     /// Diagnostics of exactly the given severity.
     pub fn diagnostics_with(&self, severity: Severity) -> impl Iterator<Item = &Diagnostic> {
-        self.diagnostics.iter().filter(move |d| d.severity == severity)
+        self.diagnostics
+            .iter()
+            .filter(move |d| d.severity == severity)
     }
 }
 
@@ -397,7 +407,13 @@ impl Checker<'_> {
 
     /// Fetches and evaluates the record of `domain`. Returns the node and
     /// whether the TXT query was void.
-    fn check_domain(&mut self, domain: &str, via: Via, top: bool, term: Option<&str>) -> (Node, bool) {
+    fn check_domain(
+        &mut self,
+        domain: &str,
+        via: Via,
+        top: bool,
+        term: Option<&str>,
+    ) -> (Node, bool) {
         let mut node = Node {
             domain: domain.to_string(),
             via,
@@ -494,7 +510,8 @@ impl Checker<'_> {
                 Term::Directive { mechanism, .. } => {
                     if all_index.is_some_and(|all| index > all) {
                         term.evaluated = false;
-                        term.notes.push("never evaluated: it follows `all`".to_string());
+                        term.notes
+                            .push("never evaluated: it follows `all`".to_string());
                     } else {
                         self.evaluate(domain, mechanism, &mut term);
                     }
@@ -502,19 +519,23 @@ impl Checker<'_> {
                 Term::Modifier(Modifier::Redirect(spec)) => {
                     if all_index.is_some() {
                         term.evaluated = false;
-                        term.notes.push("ignored because the record contains `all`".to_string());
+                        term.notes
+                            .push("ignored because the record contains `all`".to_string());
                     } else {
                         redirect = Some((node.terms.len(), spec.clone()));
                     }
                 }
                 Term::Modifier(Modifier::Exp(_)) => {
                     term.evaluated = false;
-                    term.notes
-                        .push("explanation text, fetched only after a fail result (not counted)".to_string());
+                    term.notes.push(
+                        "explanation text, fetched only after a fail result (not counted)"
+                            .to_string(),
+                    );
                 }
                 Term::Modifier(Modifier::Unknown { .. }) => {
                     term.evaluated = false;
-                    term.notes.push("unknown modifier, ignored by receivers".to_string());
+                    term.notes
+                        .push("unknown modifier, ignored by receivers".to_string());
                 }
             }
             node.terms.push(term);
@@ -592,7 +613,8 @@ impl Checker<'_> {
                     format!("stopped following terms after {HARD_LOOKUP_CAP} lookups"),
                 );
             }
-            term.notes.push("not followed: safety cap reached".to_string());
+            term.notes
+                .push("not followed: safety cap reached".to_string());
             return false;
         }
         self.lookups += 1;
@@ -677,7 +699,8 @@ impl Checker<'_> {
             return false;
         }
         self.permerror = true;
-        term.notes.push("loop: target is already being evaluated".to_string());
+        term.notes
+            .push("loop: target is already being evaluated".to_string());
         self.report(
             Severity::Error,
             "loop",
@@ -710,7 +733,8 @@ impl Checker<'_> {
                 if self.is_loop(domain, &target, term) {
                     return;
                 }
-                let (child, void) = self.check_domain(&target, Via::Include, false, Some(&term.term));
+                let (child, void) =
+                    self.check_domain(&target, Via::Include, false, Some(&term.term));
                 if void {
                     term.void = true;
                     self.void_lookup(domain, &term.term, &target);
@@ -760,17 +784,24 @@ impl Checker<'_> {
                 };
                 match self.resolver.a(&target) {
                     Ok(answer) if !answer.records.is_empty() => {
-                        term.notes
-                            .push(format!("{target} exists, so this term matches every sender"));
+                        term.notes.push(format!(
+                            "{target} exists, so this term matches every sender"
+                        ));
                     }
                     Ok(_) | Err(DnsError::NxDomain) => {
                         term.void = true;
-                        term.notes
-                            .push(format!("{target} does not exist, so this term never matches"));
+                        term.notes.push(format!(
+                            "{target} does not exist, so this term never matches"
+                        ));
                         self.void_lookup(domain, &term.term, &target);
                     }
                     Err(DnsError::Other(error)) => {
-                        self.temp_error(domain, &term.term, &format!("A lookup for {target}"), &error);
+                        self.temp_error(
+                            domain,
+                            &term.term,
+                            &format!("A lookup for {target}"),
+                            &error,
+                        );
                     }
                 }
             }
@@ -786,7 +817,12 @@ impl Checker<'_> {
                 return;
             }
             Err(DnsError::Other(error)) => {
-                self.temp_error(domain, &term.term, &format!("MX lookup for {target}"), &error);
+                self.temp_error(
+                    domain,
+                    &term.term,
+                    &format!("MX lookup for {target}"),
+                    &error,
+                );
                 return;
             }
         };
@@ -800,8 +836,9 @@ impl Checker<'_> {
         hosts.sort_by(|a, b| (a.preference, &a.exchange).cmp(&(b.preference, &b.exchange)));
         hosts.retain(|mx| mx.exchange != ".");
         if hosts.is_empty() {
-            term.notes
-                .push(format!("{target} has a null MX (RFC 7505); matches nothing"));
+            term.notes.push(format!(
+                "{target} has a null MX (RFC 7505); matches nothing"
+            ));
             return;
         }
         if hosts.len() > MX_LIMIT {
@@ -822,7 +859,8 @@ impl Checker<'_> {
             .push(format!("{} MX host(s): {}", hosts.len(), names.join(", ")));
         for host in &hosts {
             if let Some(0) = self.resolve_host(domain, &host.exchange, cidr, term) {
-                term.notes.push(format!("MX host {} has no address", host.exchange));
+                term.notes
+                    .push(format!("MX host {} has no address", host.exchange));
             }
         }
     }
@@ -864,7 +902,12 @@ impl Checker<'_> {
             }
             Err(DnsError::NxDomain) => {}
             Err(DnsError::Other(error)) => {
-                self.temp_error(domain, &term.term, &format!("AAAA lookup for {host}"), &error);
+                self.temp_error(
+                    domain,
+                    &term.term,
+                    &format!("AAAA lookup for {host}"),
+                    &error,
+                );
                 return None;
             }
         }
@@ -989,9 +1032,7 @@ impl Checker<'_> {
                 "host-bits",
                 domain,
                 Some(text),
-                format!(
-                    "the address has host bits set; receivers treat it as {network}",
-                ),
+                format!("the address has host bits set; receivers treat it as {network}",),
             );
         }
         if !pass {
@@ -1095,11 +1136,11 @@ mod tests {
     fn too_many_lookups() {
         let mut zone = String::from("example.com. TXT \"v=spf1");
         for i in 1..=11 {
-            zone.push_str(&format!(" include:s{i}.example.net"));
+            zone.push_str(&format!(" include:s{i}.example"));
         }
         zone.push_str(" -all\"\n");
         for i in 1..=11 {
-            zone.push_str(&format!("s{i}.example.net. TXT \"v=spf1 ip4:192.0.2.{i} -all\"\n"));
+            zone.push_str(&format!("s{i}.example. TXT \"v=spf1 ip4:192.0.2.{i} -all\"\n"));
         }
         let report = run(&zone, "example.com");
         assert_eq!(report.status, Status::PermError);
@@ -1110,7 +1151,7 @@ mod tests {
             .filter(|d| d.code == "too-many-lookups")
             .collect();
         assert_eq!(limit.len(), 1);
-        assert_eq!(limit[0].term.as_deref(), Some("include:s11.example.net"));
+        assert_eq!(limit[0].term.as_deref(), Some("include:s11.example"));
         assert_eq!(report.max_severity(), Some(Severity::Error));
     }
 
@@ -1122,7 +1163,9 @@ mod tests {
         }
         zone.push_str(" -all\"\n");
         for i in 1..=10 {
-            zone.push_str(&format!("s{i}.example.net. TXT \"v=spf1 ip4:192.0.2.{i} -all\"\n"));
+            zone.push_str(&format!(
+                "s{i}.example.net. TXT \"v=spf1 ip4:192.0.2.{i} -all\"\n"
+            ));
         }
         let report = run(&zone, "example.com");
         assert_eq!(report.status, Status::Ok);
@@ -1186,7 +1229,10 @@ mod tests {
 
     #[test]
     fn self_redirect_is_a_loop() {
-        let report = run(r#"example.com. TXT "v=spf1 redirect=example.com""#, "example.com");
+        let report = run(
+            r#"example.com. TXT "v=spf1 redirect=example.com""#,
+            "example.com",
+        );
         assert_eq!(codes(&report), ["loop"]);
         assert_eq!(report.status, Status::PermError);
     }
@@ -1228,7 +1274,10 @@ mod tests {
 
     #[test]
     fn redirect_target_without_record() {
-        let report = run(r#"example.com. TXT "v=spf1 redirect=missing.example.com""#, "example.com");
+        let report = run(
+            r#"example.com. TXT "v=spf1 redirect=missing.example.com""#,
+            "example.com",
+        );
         assert_eq!(report.status, Status::PermError);
         assert_eq!(codes(&report), ["redirect-no-spf", "void-lookup"]);
     }
@@ -1260,7 +1309,10 @@ mod tests {
             r#"example.com. TXT "v=spf1 ip4:192.0.2.1" " -all""#,
             "example.com",
         );
-        assert_eq!(report.tree.record.as_deref(), Some("v=spf1 ip4:192.0.2.1 -all"));
+        assert_eq!(
+            report.tree.record.as_deref(),
+            Some("v=spf1 ip4:192.0.2.1 -all")
+        );
         assert_eq!(report.tree.terms.len(), 2);
     }
 
@@ -1272,7 +1324,10 @@ mod tests {
         );
         assert_eq!(report.status, Status::PermError);
         assert_eq!(codes(&report), ["syntax", "syntax"]);
-        assert_eq!(report.diagnostics[1].term.as_deref(), Some("includes:example.net"));
+        assert_eq!(
+            report.diagnostics[1].term.as_deref(),
+            Some("includes:example.net")
+        );
     }
 
     #[test]
@@ -1331,7 +1386,10 @@ mod tests {
         );
         assert_eq!(report.lookups, 2);
         assert_eq!(codes(&report), ["macro"]);
-        assert!(report.tree.terms[1].child.is_some(), "%{{d2}} can be expanded");
+        assert!(
+            report.tree.terms[1].child.is_some(),
+            "%{{d2}} can be expanded"
+        );
     }
 
     #[test]
@@ -1379,7 +1437,10 @@ mod tests {
             .chunks(200)
             .map(|c| format!("\"{}\"", String::from_utf8_lossy(c)))
             .collect();
-        let report = run(&format!("example.com. TXT {}", strings.join(" ")), "example.com");
+        let report = run(
+            &format!("example.com. TXT {}", strings.join(" ")),
+            "example.com",
+        );
         assert_eq!(codes(&report), ["long-record"]);
     }
 
@@ -1403,10 +1464,19 @@ mod tests {
     fn network_normalisation_and_display() {
         let v4 = Network::new("192.0.2.77".parse().unwrap(), 24);
         assert_eq!(v4.to_string(), "ip4:192.0.2.0/24");
-        assert_eq!(Network::new("192.0.2.77".parse().unwrap(), 32).to_string(), "ip4:192.0.2.77");
-        assert_eq!(Network::new("10.1.2.3".parse().unwrap(), 0).to_string(), "ip4:0.0.0.0/0");
+        assert_eq!(
+            Network::new("192.0.2.77".parse().unwrap(), 32).to_string(),
+            "ip4:192.0.2.77"
+        );
+        assert_eq!(
+            Network::new("10.1.2.3".parse().unwrap(), 0).to_string(),
+            "ip4:0.0.0.0/0"
+        );
         let v6 = Network::new("2001:db8::1".parse().unwrap(), 64);
         assert_eq!(v6.to_string(), "ip6:2001:db8::/64");
-        assert_eq!(Network::new("2001:db8::1".parse().unwrap(), 128).to_string(), "ip6:2001:db8::1");
+        assert_eq!(
+            Network::new("2001:db8::1".parse().unwrap(), 128).to_string(),
+            "ip6:2001:db8::1"
+        );
     }
 }

@@ -61,7 +61,10 @@ fn json_report() {
     assert_eq!(include["lookup"], 1);
     assert_eq!(include["child"]["domain"], "_spf.provider.example");
     assert_eq!(include["child"]["via"], "include");
-    assert_eq!(report["tree"]["terms"][1]["networks"][0]["address"], "192.0.2.25");
+    assert_eq!(
+        report["tree"]["terms"][1]["networks"][0]["address"],
+        "192.0.2.25"
+    );
     assert!(report.get("flattened").is_none());
 }
 
@@ -70,7 +73,10 @@ fn too_many_lookups_fails() {
     let output = check("toomany.example", &[]);
     assert_eq!(output.status.code(), Some(1));
     let text = stdout(&output);
-    assert!(text.starts_with("toomany.example: PermError\n  DNS lookups: 11/10"), "{text}");
+    assert!(
+        text.starts_with("toomany.example: PermError\n  DNS lookups: 11/10"),
+        "{text}"
+    );
     assert!(text.contains("error[too-many-lookups] toomany.example `include:p4.provider.example`"));
     assert!(text.contains("[9] include:p3a.provider.example"));
 }
@@ -97,7 +103,11 @@ fn error_cases_exit_with_one() {
     for (domain, needle) in cases {
         let output = check(domain, &[]);
         assert_eq!(output.status.code(), Some(1), "{domain}");
-        assert!(stdout(&output).contains(needle), "{domain}: {}", stdout(&output));
+        assert!(
+            stdout(&output).contains(needle),
+            "{domain}: {}",
+            stdout(&output)
+        );
     }
     let report = json(&check("none.example", &["--json"]));
     assert_eq!(report["status"], "none");
@@ -130,8 +140,11 @@ fn usage_errors() {
 fn invalid_zone_file_reports_line() {
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR"));
     let path = dir.join("invalid.zone");
-    std::fs::write(&path, "ok.example. TXT \"v=spf1 -all\"\nbad.example. CNAME x.example.\n")
-        .expect("write zone");
+    std::fs::write(
+        &path,
+        "ok.example. TXT \"v=spf1 -all\"\nbad.example. CNAME x.example.\n",
+    )
+    .expect("write zone");
     let output = spf_doctor(&["--zone", path.to_str().unwrap(), "ok.example"]);
     assert_eq!(output.status.code(), Some(2));
     assert!(stderr(&output).contains("line 2: unsupported record type `CNAME`"));
