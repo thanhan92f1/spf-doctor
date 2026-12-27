@@ -7,7 +7,8 @@
 //! * [`check`](mod@check) follows `include:` and `redirect=` recursively, counts
 //!   DNS-querying terms and void lookups (RFC 7208, section 4.6.4) and reports
 //!   problems;
-//! * [`render`] formats reports for humans.
+//! * [`flatten`] builds a flattened candidate record from a report;
+//! * [`render`] formats reports and flattened candidates for humans.
 //!
 //! ```
 //! use spf_doctor::check::{check, Status};
@@ -27,5 +28,6 @@
 
 pub mod check;
 pub mod dns;
+pub mod flatten;
 pub mod record;
 pub mod render;

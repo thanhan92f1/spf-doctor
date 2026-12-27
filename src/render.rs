@@ -3,6 +3,7 @@
 use std::fmt::Write as _;
 
 use crate::check::{Node, Report, Severity, Status, TermNode};
+use crate::flatten::Flattened;
 
 /// Renders the report as a summary, the record tree and the diagnostics.
 pub fn report(report: &Report) -> String {
@@ -97,11 +98,30 @@ fn term_line(out: &mut String, term: &TermNode) {
     out.push('\n');
 }
 
+/// Renders a flattened candidate as commented zone-file lines.
+pub fn flattened(flat: &Flattened) -> String {
+    let mut out = String::new();
+    let _ = writeln!(out, "; Flattened SPF candidate for {}", flat.domain);
+    let _ = writeln!(
+        out,
+        "; DNS lookups: {} -> {}",
+        flat.lookups_before, flat.lookups_after
+    );
+    for warning in &flat.warnings {
+        let _ = writeln!(out, "; WARNING: {warning}");
+    }
+    for record in &flat.records {
+        let _ = writeln!(out, "{}", record.to_zone_line());
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::check::check;
     use crate::dns::ZoneResolver;
+    use crate::flatten::flatten;
 
     const ZONE: &str = r#"
         example.com.      300 TXT "v=spf1 include:_spf.example.net mx a:gone.example.com ~all"
@@ -131,5 +151,17 @@ example.com  \"v=spf1 include:_spf.example.net mx a:gone.example.com ~all\"
 warning[void-lookup] example.com `a:gone.example.com`: gone.example.com returned no records (void lookup 1 of 2 allowed)
 ";
         assert_eq!(text, expected);
+    }
+
+    #[test]
+    fn renders_flattened_candidate() {
+        let zone = ZoneResolver::parse(ZONE).unwrap();
+        let flat = flatten(&check("example.com", &zone)).unwrap();
+        let text = flattened(&flat);
+        assert!(
+            text.starts_with("; Flattened SPF candidate for example.com\n; DNS lookups: 3 -> 0\n")
+        );
+        assert!(text
+            .contains("example.com. IN TXT \"v=spf1 ip4:192.0.2.25 ip4:198.51.100.0/24 ~all\"\n"));
     }
 }

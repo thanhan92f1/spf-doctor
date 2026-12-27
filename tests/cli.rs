@@ -82,6 +82,37 @@ fn too_many_lookups_fails() {
 }
 
 #[test]
+fn flatten_candidate() {
+    let output = check("toomany.example", &["--flatten"]);
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "the report itself still has errors"
+    );
+    let text = stdout(&output);
+    assert!(
+        text.contains("; Flattened SPF candidate for toomany.example\n; DNS lookups: 11 -> 0\n")
+    );
+    assert!(text.contains(
+        "toomany.example. IN TXT \"v=spf1 ip4:192.0.2.50 ip4:198.51.100.0/24 ip4:203.0.113.0/25 ip6:2001:db8:200::/48 -all\"\n"
+    ), "{text}");
+    assert!(text.contains("; WARNING: flattening freezes"));
+
+    let output = check("toomany.example", &["--flatten", "--json"]);
+    let value = json(&output);
+    assert_eq!(value["flattened"]["lookups_before"], 11);
+    assert_eq!(value["flattened"]["lookups_after"], 0);
+    assert_eq!(value["flattened"]["records"][0]["name"], "toomany.example");
+
+    let output = check("none.example", &["--flatten", "--json"]);
+    let value = json(&output);
+    assert!(value["flattened"]["error"]
+        .as_str()
+        .unwrap()
+        .contains("no SPF record"));
+}
+
+#[test]
 fn warnings_and_strict_mode() {
     let output = check("warn.example", &[]);
     assert_eq!(output.status.code(), Some(0));
