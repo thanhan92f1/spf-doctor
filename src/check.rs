@@ -1140,7 +1140,9 @@ mod tests {
         }
         zone.push_str(" -all\"\n");
         for i in 1..=11 {
-            zone.push_str(&format!("s{i}.example. TXT \"v=spf1 ip4:192.0.2.{i} -all\"\n"));
+            zone.push_str(&format!(
+                "s{i}.example. TXT \"v=spf1 ip4:192.0.2.{i} -all\"\n"
+            ));
         }
         let report = run(&zone, "example.com");
         assert_eq!(report.status, Status::PermError);
