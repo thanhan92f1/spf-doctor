@@ -119,12 +119,10 @@ pub fn flatten(report: &Report) -> Result<Flattened, String> {
         }
     }
 
-    let all = flattener
-        .all
-        .map(|qualifier| match qualifier {
-            Qualifier::Pass => "+all".to_string(),
-            other => format!("{}all", other.symbol()),
-        });
+    let all = flattener.all.map(|qualifier| match qualifier {
+        Qualifier::Pass => "+all".to_string(),
+        other => format!("{}all", other.symbol()),
+    });
     let raw_lookups = flattener.raw_lookups;
 
     let mut terms: Vec<String> = Vec::new();
@@ -476,7 +474,10 @@ mod tests {
         assert!(parts[0].ends_with(' '));
         let unbroken = "x".repeat(600);
         let parts = split_strings(&unbroken);
-        assert_eq!(parts.iter().map(String::len).collect::<Vec<_>>(), [255, 255, 90]);
+        assert_eq!(
+            parts.iter().map(String::len).collect::<Vec<_>>(),
+            [255, 255, 90]
+        );
     }
 
     #[test]
@@ -504,7 +505,11 @@ mod tests {
             format!("example.com. IN TXT \"{}\"", flat.records[0].text)
         );
         assert!(flat.warnings.iter().any(|w| w.contains("-ip4:203.0.113.9")));
-        assert!(flat.warnings.last().unwrap().contains("lowest TTL seen was 120 s"));
+        assert!(flat
+            .warnings
+            .last()
+            .unwrap()
+            .contains("lowest TTL seen was 120 s"));
     }
 
     #[test]
@@ -554,7 +559,10 @@ mod tests {
             "v=spf1 include:_spf1.example.com include:_spf2.example.com -all"
         );
         assert_eq!(flat.records[1].name, "_spf1.example.com");
-        assert!(flat.records.iter().all(|r| r.text.len() <= MAX_RECORD_LENGTH));
+        assert!(flat
+            .records
+            .iter()
+            .all(|r| r.text.len() <= MAX_RECORD_LENGTH));
         assert_eq!(flat.lookups_after, 2);
         let networks: usize = flat.records[1..]
             .iter()

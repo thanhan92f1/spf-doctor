@@ -158,9 +158,10 @@ warning[void-lookup] example.com `a:gone.example.com`: gone.example.com returned
         let zone = ZoneResolver::parse(ZONE).unwrap();
         let flat = flatten(&check("example.com", &zone)).unwrap();
         let text = flattened(&flat);
-        assert!(text.starts_with("; Flattened SPF candidate for example.com\n; DNS lookups: 3 -> 0\n"));
-        assert!(text.contains(
-            "example.com. IN TXT \"v=spf1 ip4:192.0.2.25 ip4:198.51.100.0/24 ~all\"\n"
-        ));
+        assert!(
+            text.starts_with("; Flattened SPF candidate for example.com\n; DNS lookups: 3 -> 0\n")
+        );
+        assert!(text
+            .contains("example.com. IN TXT \"v=spf1 ip4:192.0.2.25 ip4:198.51.100.0/24 ~all\"\n"));
     }
 }
