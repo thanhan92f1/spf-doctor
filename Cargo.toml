@@ -11,4 +11,12 @@ keywords = ["spf", "email", "dns", "deliverability", "rfc7208"]
 categories = ["command-line-utilities", "email", "network-programming"]
 exclude = [".github/"]
 
+[features]
+default = ["hickory"]
+# Query real DNS servers. Without it only the offline zone resolver is available.
+hickory = ["dep:hickory-resolver", "dep:tokio"]
+
 [dependencies]
+hickory-resolver = { version = "0.25", optional = true }
+serde = { version = "1", features = ["derive"] }
+tokio = { version = "1", features = ["rt", "net", "time"], optional = true }
