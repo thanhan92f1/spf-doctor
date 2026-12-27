@@ -23,7 +23,7 @@ pub fn report(report: &Report) -> String {
         let _ = write!(out, "   lowest TTL: {ttl}s");
     }
     out.push_str("\n\n");
-    node(&mut out, &report.tree, "");
+    write_node(&mut out, &report.tree, "");
 
     for severity in [Severity::Error, Severity::Warning, Severity::Info] {
         let mut diagnostics = report.diagnostics_with(severity).peekable();
@@ -42,7 +42,7 @@ pub fn report(report: &Report) -> String {
     out
 }
 
-fn node(out: &mut String, node: &Node, indent: &str) {
+fn write_node(out: &mut String, node: &Node, indent: &str) {
     match &node.record {
         Some(record) => {
             let _ = writeln!(out, "{}  \"{record}\"", node.domain);
@@ -67,7 +67,7 @@ fn node(out: &mut String, node: &Node, indent: &str) {
         }
         if let Some(child) = &term.child {
             let _ = write!(out, "{deeper}└─ ");
-            node(out, child, &format!("{deeper}   "));
+            write_node(out, child, &format!("{deeper}   "));
         }
     }
 }
