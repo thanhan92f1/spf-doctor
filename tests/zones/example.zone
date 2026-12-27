@@ -1,0 +1,44 @@
+; Zone used by the CLI tests. Only documentation names (*.example) and
+; documentation address ranges (RFC 5737, RFC 3849) are used.
+
+; A healthy record.
+good.example.          300 TXT  "v=spf1 include:_spf.provider.example mx -all"
+good.example.          300 MX   10 mail.good.example.
+mail.good.example.     300 A    192.0.2.25
+_spf.provider.example. 3600 TXT "v=spf1 ip4:198.51.100.0/24 ip6:2001:db8:100::/48 ~all"
+
+; 11 DNS-querying terms in total (nested includes count too).
+toomany.example.       TXT  "v=spf1 include:p1.provider.example include:p2.provider.example" " include:p3.provider.example mx include:p4.provider.example -all"
+toomany.example.       MX   10 mx.toomany.example.
+mx.toomany.example.    A    192.0.2.50
+p1.provider.example.   TXT  "v=spf1 include:p1a.provider.example include:p1b.provider.example"
+p2.provider.example.   TXT  "v=spf1 include:p2a.provider.example include:p2b.provider.example include:p2c.provider.example"
+p3.provider.example.   TXT  "v=spf1 include:p3a.provider.example"
+p4.provider.example.   TXT  "v=spf1 ip4:203.0.113.0/26"
+p1a.provider.example.  TXT  "v=spf1 ip4:198.51.100.0/26"
+p1b.provider.example.  TXT  "v=spf1 ip4:198.51.100.64/26"
+p2a.provider.example.  TXT  "v=spf1 ip4:198.51.100.128/26"
+p2b.provider.example.  TXT  "v=spf1 ip4:198.51.100.192/26"
+p2c.provider.example.  TXT  "v=spf1 ip6:2001:db8:200::/48"
+p3a.provider.example.  TXT  "v=spf1 ip4:203.0.113.64/26"
+
+; Warnings only.
+warn.example.          TXT  "v=spf1 ptr ip4:192.0.2.0/24 ?all"
+
+; Three void lookups.
+void.example.          TXT  "v=spf1 a:gone1.void.example a:gone2.void.example a:gone3.void.example -all"
+
+; include loop.
+loop.example.          TXT  "v=spf1 include:loop2.example -all"
+loop2.example.         TXT  "v=spf1 include:loop.example -all"
+
+; Two SPF records.
+multi.example.         TXT  "v=spf1 -all"
+multi.example.         TXT  "v=spf1 mx -all"
+
+; No SPF record.
+none.example.          TXT  "site-verification=abc123"
+
+; DNS failure below an include.
+broken.example.        TXT  "v=spf1 include:fail.example -all"
+fail.example.          SERVFAIL
