@@ -329,7 +329,9 @@ pub fn parse(text: &str) -> Result<Record, Vec<SyntaxError>> {
         match parse_term(word) {
             Ok(term) => {
                 let duplicate = match &term {
-                    Term::Modifier(Modifier::Redirect(_)) => std::mem::replace(&mut seen_redirect, true),
+                    Term::Modifier(Modifier::Redirect(_)) => {
+                        std::mem::replace(&mut seen_redirect, true)
+                    }
                     Term::Modifier(Modifier::Exp(_)) => std::mem::replace(&mut seen_exp, true),
                     _ => false,
                 };
@@ -491,7 +493,9 @@ fn parse_prefix_len(digits: &str, max: u8) -> Result<u8, String> {
     let valid = is_number(digits) && (digits == "0" || !digits.starts_with('0'));
     match digits.parse::<u8>() {
         Ok(value) if valid && value <= max => Ok(value),
-        _ => Err(format!("invalid CIDR length `/{digits}` (expected 0-{max})")),
+        _ => Err(format!(
+            "invalid CIDR length `/{digits}` (expected 0-{max})"
+        )),
     }
 }
 
@@ -547,7 +551,9 @@ fn parse_domain_spec(text: &str, allow_exp_letters: bool) -> Result<DomainSpec, 
 fn is_toplabel(label: &str) -> bool {
     let bytes = label.as_bytes();
     !bytes.is_empty()
-        && bytes.iter().all(|b| b.is_ascii_alphanumeric() || *b == b'-')
+        && bytes
+            .iter()
+            .all(|b| b.is_ascii_alphanumeric() || *b == b'-')
         && bytes[0] != b'-'
         && bytes[bytes.len() - 1] != b'-'
         && bytes.iter().any(|b| b.is_ascii_alphabetic() || *b == b'-')
@@ -660,7 +666,10 @@ mod tests {
         assert_eq!(directive("?all"), (Qualifier::Neutral, Mechanism::All));
         assert_eq!(
             directive("+include:_spf.example.com"),
-            (Qualifier::Pass, Mechanism::Include(spec("_spf.example.com")))
+            (
+                Qualifier::Pass,
+                Mechanism::Include(spec("_spf.example.com"))
+            )
         );
         assert_eq!(
             directive("a"),
@@ -714,7 +723,10 @@ mod tests {
         assert_eq!(directive("ptr"), (Qualifier::Pass, Mechanism::Ptr(None)));
         assert_eq!(
             directive("?ptr:example.org"),
-            (Qualifier::Neutral, Mechanism::Ptr(Some(spec("example.org"))))
+            (
+                Qualifier::Neutral,
+                Mechanism::Ptr(Some(spec("example.org")))
+            )
         );
         assert_eq!(
             directive("ip4:192.0.2.0/24"),
@@ -783,7 +795,10 @@ mod tests {
                 value: "bar".to_string()
             })
         );
-        assert_eq!(record.redirect().map(DomainSpec::as_str), Some("_spf.example.com"));
+        assert_eq!(
+            record.redirect().map(DomainSpec::as_str),
+            Some("_spf.example.com")
+        );
     }
 
     #[test]
@@ -841,7 +856,8 @@ mod tests {
 
     #[test]
     fn reports_every_error_and_duplicate_modifiers() {
-        let errors = parse("v=spf1 bogus redirect=a.example.com redirect=b.example.com ip4:x").unwrap_err();
+        let errors =
+            parse("v=spf1 bogus redirect=a.example.com redirect=b.example.com ip4:x").unwrap_err();
         let messages: Vec<&str> = errors.iter().map(|e| e.message.as_str()).collect();
         assert_eq!(errors.len(), 3, "{messages:?}");
         assert!(messages[0].contains("unknown mechanism"));
@@ -888,7 +904,13 @@ mod tests {
 
     #[test]
     fn queries_dns_matches_rfc_list() {
-        let counted = ["include:example.com", "a", "mx", "ptr", "exists:example.com"];
+        let counted = [
+            "include:example.com",
+            "a",
+            "mx",
+            "ptr",
+            "exists:example.com",
+        ];
         let free = ["all", "ip4:192.0.2.1", "ip6:2001:db8::1"];
         for term in counted {
             assert!(directive(term).1.queries_dns(), "{term}");

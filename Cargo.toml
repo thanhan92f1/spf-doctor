@@ -14,9 +14,12 @@ exclude = [".github/"]
 [features]
 default = ["hickory"]
 # Query real DNS servers. Without it only the offline zone resolver is available.
-hickory = ["dep:hickory-resolver", "dep:tokio"]
+hickory = ["dep:hickory-resolver", "dep:tokio", "dep:critical-section"]
 
 [dependencies]
+# hickory-proto uses once_cell with critical-section; the std implementation
+# must be linked explicitly (otherwise linking fails on Windows).
+critical-section = { version = "1", features = ["std"], optional = true }
 hickory-resolver = { version = "0.25", optional = true }
 serde = { version = "1", features = ["derive"] }
 tokio = { version = "1", features = ["rt", "net", "time"], optional = true }

@@ -302,11 +302,7 @@ fn parse_txt_strings(text: &str) -> Result<Vec<String>, String> {
                 }
                 strings.push(current);
             }
-            Some(other) => {
-                return Err(format!(
-                    "TXT data must be quoted strings, found `{other}`"
-                ))
-            }
+            Some(other) => return Err(format!("TXT data must be quoted strings, found `{other}`")),
         }
     }
     if strings.is_empty() {
@@ -485,7 +481,10 @@ quoted.example.        TXT "a \"quoted\" \\ string; not a comment"
         assert_eq!(
             txt.records,
             vec![
-                vec!["v=spf1 include:_spf.example.net".to_string(), " ~all".to_string()],
+                vec![
+                    "v=spf1 include:_spf.example.net".to_string(),
+                    " ~all".to_string()
+                ],
                 vec!["google-site-verification=abc".to_string()],
             ]
         );
@@ -494,7 +493,10 @@ quoted.example.        TXT "a \"quoted\" \\ string; not a comment"
         assert_eq!(mx.records.len(), 2);
         assert_eq!(mx.records[1].exchange, "mx2.example.com");
         assert_eq!(mx.ttl, None);
-        assert_eq!(zone.a("mx1.example.com").unwrap().records, [Ipv4Addr::new(192, 0, 2, 1)]);
+        assert_eq!(
+            zone.a("mx1.example.com").unwrap().records,
+            [Ipv4Addr::new(192, 0, 2, 1)]
+        );
         assert_eq!(zone.aaaa("mx1.example.com").unwrap().ttl, Some(120));
         assert_eq!(zone.mx("nullmx.example").unwrap().records[0].exchange, ".");
         assert_eq!(
@@ -508,7 +510,10 @@ quoted.example.        TXT "a \"quoted\" \\ string; not a comment"
         let zone = zone();
         assert_eq!(zone.a("example.com").unwrap(), Answer::empty());
         assert_eq!(zone.a("missing.example.com"), Err(DnsError::NxDomain));
-        assert!(matches!(zone.txt("broken.example"), Err(DnsError::Other(_))));
+        assert!(matches!(
+            zone.txt("broken.example"),
+            Err(DnsError::Other(_))
+        ));
     }
 
     #[test]
@@ -521,7 +526,10 @@ quoted.example.        TXT "a \"quoted\" \\ string; not a comment"
             ("example.com AAAA 192.0.2.1", "invalid IPv6"),
             ("example.com MX ten mx.example.com", "invalid MX preference"),
             ("example.com MX 10", "invalid MX exchange"),
-            ("example.com CNAME other.example.com", "unsupported record type `CNAME`"),
+            (
+                "example.com CNAME other.example.com",
+                "unsupported record type `CNAME`",
+            ),
             ("example.com", "missing record type"),
             ("example.com 99999999999 A 192.0.2.1", "invalid TTL"),
         ];
