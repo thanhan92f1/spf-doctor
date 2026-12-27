@@ -6,7 +6,7 @@ use std::process::ExitCode;
 use clap::Parser;
 use spf_doctor::check::{check, Report, Severity, Status};
 use spf_doctor::dns::{Resolver, ZoneResolver};
-use spf_doctor::render;
+use spf_doctor::{flatten, render};
 
 /// Errors were found (PermError conditions, missing record, `+all`, ...).
 const EXIT_PROBLEMS: u8 = 1;
@@ -27,6 +27,10 @@ struct Cli {
     /// Print the report as JSON.
     #[arg(long)]
     json: bool,
+
+    /// Also print a flattened candidate record.
+    #[arg(long)]
+    flatten: bool,
 
     /// Answer DNS queries from this zone file instead of the network
     /// (offline mode, e.g. to test a record before publishing it).
@@ -70,16 +74,28 @@ fn run(cli: &Cli) -> Result<ExitCode, (u8, String)> {
     };
 
     let report = check(domain, resolver.as_ref());
+    let flattened = cli.flatten.then(|| flatten::flatten(&report));
 
     if cli.json {
         let json_error = |e: serde_json::Error| (EXIT_PROBLEMS, format!("cannot encode JSON: {e}"));
-        let value = serde_json::to_value(&report).map_err(json_error)?;
+        let mut value = serde_json::to_value(&report).map_err(json_error)?;
+        if let Some(result) = &flattened {
+            value["flattened"] = match result {
+                Ok(flat) => serde_json::to_value(flat).map_err(json_error)?,
+                Err(message) => serde_json::json!({ "error": message }),
+            };
+        }
         println!(
             "{}",
             serde_json::to_string_pretty(&value).map_err(json_error)?
         );
     } else {
         print!("{}", render::report(&report));
+        match &flattened {
+            Some(Ok(flat)) => print!("\n{}", render::flattened(flat)),
+            Some(Err(message)) => eprintln!("error: cannot flatten: {message}"),
+            None => {}
+        }
     }
     Ok(exit_code(&report, cli.strict))
 }

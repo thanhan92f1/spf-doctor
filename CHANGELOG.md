@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-27
+
 ### Added
 
 - SPF record parser following the RFC 7208 grammar: qualifiers, all
@@ -21,5 +23,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   unreachable terms, long records and DNS failures.
 - `spf-doctor` CLI with a tree view, `--json`, `--zone` (offline checks),
   `--server`, `--strict` and exit codes for CI.
+- `--flatten`: builds a flattened candidate record (networks merged, split
+  into 255-byte strings and, above 450 bytes, into `_spfN` include records)
+  with maintenance and TTL warnings; also available in the JSON output.
+- Release workflow publishing binaries for Linux (x86_64/aarch64 musl),
+  macOS (x86_64/arm64) and Windows (x86_64) with `SHA256SUMS`.
 - CI: rustfmt, clippy (with and without default features), tests on
   Linux/macOS/Windows, MSRV 1.80, gitleaks and a live DNS smoke test.
+
+[Unreleased]: https://github.com/thanhan92f1/spf-doctor/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/thanhan92f1/spf-doctor/releases/tag/v0.1.0
