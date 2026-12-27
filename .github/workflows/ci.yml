@@ -63,6 +63,28 @@ jobs:
       - name: cargo test (without DNS support)
         run: cargo test --no-default-features --all-targets
 
+  live-dns:
+    name: live DNS smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build
+      # Real-world records change; only require that the check completes
+      # (exit 0, 1 or 4) and produces valid JSON.
+      - name: Check a few public domains
+        run: |
+          for domain in gmail.com outlook.com example.com; do
+            echo "== $domain"
+            status=0
+            ./target/debug/spf-doctor --json "$domain" > out.json || status=$?
+            echo "exit status: $status"
+            case "$status" in 0|1|4) ;; *) cat out.json; exit 1 ;; esac
+            jq -e '.lookups >= 0 and (.status | type == "string")' out.json
+            ./target/debug/spf-doctor "$domain" || true
+          done
+
   msrv:
     name: MSRV (1.80)
     runs-on: ubuntu-latest

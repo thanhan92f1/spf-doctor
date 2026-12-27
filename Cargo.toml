@@ -17,9 +17,11 @@ default = ["hickory"]
 hickory = ["dep:hickory-resolver", "dep:tokio", "dep:critical-section"]
 
 [dependencies]
+clap = { version = "4.5", features = ["derive"] }
 # hickory-proto uses once_cell with critical-section; the std implementation
 # must be linked explicitly (otherwise linking fails on Windows).
 critical-section = { version = "1", features = ["std"], optional = true }
 hickory-resolver = { version = "0.25", optional = true }
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 tokio = { version = "1", features = ["rt", "net", "time"], optional = true }

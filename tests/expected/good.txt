@@ -1,0 +1,12 @@
+good.example: ok
+  DNS lookups: 2/10   void lookups: 0/2   lowest TTL: 300s
+
+good.example  "v=spf1 include:_spf.provider.example mx -all"
+├─ [1] include:_spf.provider.example
+│  └─ _spf.provider.example  "v=spf1 ip4:198.51.100.0/24 ip6:2001:db8:100::/48 ~all"
+│     ├─ ip4:198.51.100.0/24
+│     ├─ ip6:2001:db8:100::/48
+│     └─ ~all
+├─ [2] mx  (1 network)
+│    · 1 MX host(s): mail.good.example
+└─ -all
